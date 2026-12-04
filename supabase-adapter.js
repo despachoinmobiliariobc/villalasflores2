@@ -1,8 +1,8 @@
 /* Reemplaza window.claude: Auth + docs JSON + storage en Supabase. */
 'use strict';
 (function () {
-  const SUPABASE_URL = 'https://TU-PROYECTO.supabase.co';
-  const SUPABASE_KEY = 'TU_SUPABASE_PUBLISHABLE_KEY';
+  const SUPABASE_URL = 'https://coeebpfssdoofywgbsgo.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NbwRGwEvLdfkKtFKFPX1zg_JRUcn890';
   /* Mientras no se pegue la URL y la llave del proyecto nuevo, se avisa en pantalla. */
   const SIN_CONFIG = /TU[-_ ]?PROYECTO|TU_SUPABASE|CHANGE_ME|PEGA_AQUI/i.test(String(SUPABASE_URL) + ' ' + String(SUPABASE_KEY));
 
