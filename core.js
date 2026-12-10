@@ -572,7 +572,7 @@ function fsel(label, name, val, opts, o) {
 }
 function farea(label, name, val, o) {
   o = o || {}; const id = 'f' + (o.pre || '') + '-' + name;
-  return '<label class="f" for="' + id + '"><span>' + esc(label) + '</span><textarea id="' + id + '" name="' + name + '" rows="2">' + esc(val || '') + '</textarea></label>';
+  return '<label class="f" for="' + id + '"><span>' + esc(label) + '</span><textarea id="' + id + '" name="' + name + '" rows="' + (o.rows || 2) + '">' + esc(val || '') + '</textarea>' + (o.hint ? '<span class="hint">' + esc(o.hint) + '</span>' : '') + '</label>';
 }
 function fseg(label, name, val, opts, o) {
   o = o || {};

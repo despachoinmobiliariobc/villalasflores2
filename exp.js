@@ -58,26 +58,32 @@ A.lote = d => openSheet({ live: true, title: () => lotLabel(lot(d.id)), body: ()
 function lotBody(id) {
   const l = lot(id); if (!l) return emptyBox('Este lote ya no existe', 'Revisa la distribución de manzanas en Configuración.');
   const e = ESTADOS[l.estado], cl = l.clienteId ? cliente(l.clienteId) : null, ap = l.apartado;
-  let h = '<div class="row between"><span class="chip ' + e.c + '" style="font-size:16px;padding:6px 14px">' + e.t + '</span><span class="muted">' + esc(l.mzNombre) + '</span></div>';
+  const cols = colLines(l.col || {}), hayCol = cols.some(x => x.m || x.c);
+  const memoria = String(l.memoria || '').trim(), coords = String(l.coordenadas || '').trim();
+  const fotos = l.fotos || [], ldocs = l.docs || [], catDocs = ldocs.filter(d => d.cat === 'catastral');
+  let h = '<div class="row between"><span class="chip ' + e.c + '" style="font-size:16px;padding:6px 14px">' + e.t + '</span>' + (canW() ? '<button type="button" class="btn sm soft" data-act="loteEdit" data-id="' + esc(l.id) + '">' + ic('edit', 's') + 'Editar datos</button>' : '') + '</div>';
+  h += '<div class="card cat-card"><h3>Identificación del terreno</h3>' +
+    kv([['Número de manzana', l.mzNombre || ('Manzana ' + (l.mzNum || ''))], ['Número de lote', L.p2(l.numero)], ['Superficie', l.superficie > 0 ? l.superficie + ' m²' : 'Sin capturar'], ['Medidas', l.medidas]]) +
+    '<div class="tiny muted" style="margin-top:8px">Clave catastral</div>' +
+    (catKey(l) ? '<div class="cat-key">' + esc(catKey(l)) + '</div>' + kv([['Manzana (catastro)', l.catastroManzana], ['Lote y fracción (catastro)', l.catastroLote], ['Fecha de la notificación', l.catastroFecha ? L.fdate(l.catastroFecha, true) : '']]) : '<div class="muted small">Sin clave catastral. ' + (canW() ? 'Captúrala con el botón de abajo o en Editar.' : '') + '</div>') +
+    (canW() ? '<button type="button" class="btn sm soft" style="margin-top:10px" data-act="lotCatastro" data-id="' + l.id + '">' + ic('plus', 's') + (catKey(l) ? 'Cambiar clave catastral' : 'Capturar clave catastral') + '</button>' : '') +
+    (catDocs.length ? '<div class="doc-cat" style="margin-top:10px"><div class="row between"><span>Notificación catastral</span>' + chip(catDocs.length === 1 ? '1 archivo' : catDocs.length + ' archivos', 'ok') + '</div><div class="thumbs">' + catDocs.map((x, i) => thumb(x, 'verLotDoc', 'data-id="' + l.id + '" data-doc="' + esc(x.id || i) + '"')).join('') + '</div></div>' : '') +
+    '</div>';
+  h += '<div class="card"><h3>Memoria descriptiva</h3>' + (memoria ? '<div class="lot-memo">' + esc(memoria).replace(/\n/g, '<br>') + '</div>' : '<div class="muted small">Sin memoria descriptiva. Se captura al editar el lote.</div>') + '</div>';
+  h += '<div class="card"><h3>Coordenadas</h3>' + (coords ? '<div class="lot-memo mono">' + esc(coords).replace(/\n/g, '<br>') + '</div>' : '<div class="muted small">Sin coordenadas. Se capturan al editar el lote (UTM, lat/long o vértices del deslinde).</div>') + '</div>';
+  h += '<div class="card"><h3>Colindancias</h3>' +
+    (hayCol ? '<div class="small">' + cols.map(x => '<div class="row between top" style="gap:10px;margin:4px 0"><b>' + esc(x.lado) + '</b><span class="grow" style="text-align:right">' + esc((x.m ? x.m + ' m' : '—') + (x.c ? ' con ' + x.c : '')) + '</span></div>').join('') + '</div>' : '<div class="muted small">Faltan colindancias; se necesitan para el contrato. Captúralas en Editar.</div>') +
+    '</div>';
   if (cl) h += '<button type="button" class="card tap" data-act="exp" data-id="' + esc(cl.id) + '"><div class="row"><span class="avatar">' + esc(initials(cl)) + '</span><div class="grow"><div class="tiny muted">Comprador</div><h3>' + esc(fullName(cl)) + '</h3></div>' + ic('chev', 's') + '</div></button>';
   if (l.estado === 'apartado' && ap) {
     const venc = ap.vigencia && ap.vigencia < L.today();
     h += '<div class="card warn"><h3>Apartado por ' + esc(ap.nombre || 'prospecto') + '</h3>' + kv([['Folio', ap.solicitudId], ['Monto', money(ap.monto, ap.moneda)], ['Fecha', L.fdate(ap.fecha, true)], ['Vigencia', ap.vigencia ? L.fdate(ap.vigencia, true) + (venc ? ' (vencida)' : '') : ''], ['Observaciones', ap.condiciones]]) +
       (ap.solicitudId && solicitud(ap.solicitudId) ? '<button type="button" class="btn sm ghost" data-act="verSolicitud" data-id="' + esc(ap.solicitudId) + '">' + ic('file', 's') + 'Ver apartado preliminar</button>' : '') + '</div>';
   }
-  h += '<div class="card">' + tipoPagoChip(lotTipoPago(l)) + kv([['Tipo de pago', tipoPagoLabel(lotTipoPago(l))], ['Superficie', l.superficie > 0 ? l.superficie + ' m²' : 'Sin capturar'], ['Medidas', l.medidas], ['Precio total', l.precioTotal > 0 ? money(l.precioTotal, l.moneda) : 'Sin capturar'],
+  h += '<div class="card">' + tipoPagoChip(lotTipoPago(l)) + kv([['Tipo de pago', tipoPagoLabel(lotTipoPago(l))], ['Precio total', l.precioTotal > 0 ? money(l.precioTotal, l.moneda) : 'Sin capturar'],
     ['Precio por m²', l.precioM2 > 0 ? money(l.precioM2, l.moneda) : ''], ['Precio de contado', l.precioContado > 0 ? money(l.precioContado, l.moneda) : ''], ['Precio a financiamiento', l.precioFinanciado > 0 ? money(l.precioFinanciado, l.moneda) : ''],
     ['Plazo sugerido', lotTipoPago(l) === 'financiado' && l.plazoMeses > 0 ? (l.plazoMeses + ' meses') : ''], ['Mensualidad sugerida', lotTipoPago(l) === 'financiado' && l.pagoMensual > 0 ? money(l.pagoMensual, l.moneda) : ''],
-    ['Moneda', l.moneda], ['Fecha de venta', l.fechaVenta ? L.fdate(l.fechaVenta, true) : ''], ['Observaciones', l.observaciones]]) +
-    (l.col && colLines(l.col).some(x => x.m || x.c) ? '<div class="small"><b>Medidas y colindancias</b><br>' + colLines(l.col).map(x => esc(x.lado + ': ' + (x.m || '—') + ' metros con ' + (x.c || '—'))).join('<br>') + '</div>' : '<div class="small muted">Faltan medidas y colindancias; se necesitan para el contrato.</div>') + '</div>';
-  const fotos = l.fotos || [], ldocs = l.docs || [], catDocs = ldocs.filter(d => d.cat === 'catastral');
-  h += '<div class="card cat-card"><div class="row between"><h3>Clave catastral</h3>' + (canW() ? '<button type="button" class="btn sm soft" data-act="lotCatastro" data-id="' + l.id + '">' + ic('plus', 's') + 'Capturar</button>' : '') + '</div>' +
-    (catKey(l)
-      ? '<div class="row between top"><div class="grow"><div class="tiny muted">Clave catastral</div><div class="cat-key">' + esc(catKey(l)) + '</div></div>' +
-        '<div class="right"><div class="tiny muted">Manzana · Lote</div><div class="amt">' + esc(mzShort(l.mzNombre)) + ' · Lote ' + esc(L.p2(l.numero)) + '</div></div></div>' +
-        kv([['Manzana (catastro)', l.catastroManzana], ['Lote y fracción (catastro)', l.catastroLote], ['Fecha de la notificación', l.catastroFecha ? L.fdate(l.catastroFecha, true) : '']]) +
-        (catDocs.length ? '<div class="doc-cat" style="margin-top:10px"><div class="row between"><span>Notificación catastral</span>' + chip(catDocs.length === 1 ? '1 archivo' : catDocs.length + ' archivos', 'ok') + '</div><div class="thumbs">' + catDocs.map((x, i) => thumb(x, 'verLotDoc', 'data-id="' + l.id + '" data-doc="' + esc(x.id || i) + '"')).join('') + '</div></div>' : '')
-      : '<div class="muted small">Sin clave catastral capturada. Sirve para encontrar el lote rápido y para el contrato.</div>') + '</div>';
+    ['Moneda', l.moneda], ['Fecha de venta', l.fechaVenta ? L.fdate(l.fechaVenta, true) : ''], ['Observaciones', l.observaciones]]) + '</div>';
   h += '<div class="card"><div class="row between"><h3>Fotografías, plano y deslinde</h3>' + (S.assets && canW() ? '<button type="button" class="btn sm soft" data-act="lotFoto" data-id="' + l.id + '">' + ic('upload', 's') + 'Subir fotos</button>' : '') + '</div>' +
     (fotos.length ? '<div class="thumbs">' + fotos.map((f, i) => thumb(f, 'verLotFoto', 'data-id="' + l.id + '" data-i="' + i + '"')).join('') + '</div>' : '<div class="muted small">Sin fotografías todavía.</div>') +
     (S.assets && canW() ? '<button type="button" class="btn sm ghost" style="margin-top:10px" data-act="lotDoc" data-id="' + l.id + '">' + ic('file', 's') + 'Subir deslinde u otro documento del lote</button>' : '') +

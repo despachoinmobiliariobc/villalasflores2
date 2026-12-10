@@ -283,3 +283,5 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15.5px}
 .cat-key{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:800;letter-spacing:.6px;color:var(--navy);background:var(--navy-soft);border:1px solid var(--line);border-radius:12px;padding:7px 12px;display:inline-block;margin:2px 0}
 .cat-card h3{margin:0 0 2px}
 .cat-card .amt{font-weight:800;color:var(--navy)}
+.lot-memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45;color:var(--ink);margin-top:4px}
+.lot-memo.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;letter-spacing:.2px}

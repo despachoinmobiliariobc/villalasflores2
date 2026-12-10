@@ -75,7 +75,7 @@ function actaDocx(d) {
   ps.push({ t: T[0], align: 'center', before: 32.6 }, { t: T[1], align: 'center', before: 25.6 });
   d.cols.forEach((c, i) => ps.push({ t: c, align: 'center', before: i ? 0 : 16 }));
   ps.push({ t: T[2], align: 'center', before: 28.6 }, { t: T[3], align: 'center', before: 12.6 }, { t: T[4], align: 'center', before: 12.6 }, { t: T[5], align: 'center', before: 12.6 });
-  ps.push({ t: dxRaya(27), align: 'center', b: true, before: 86 }, { t: 'C. OSMAR URQUIDEZ GAMEZ.', align: 'center', b: true, before: 3.6 });
+  ps.push({ t: dxRaya(27), align: 'center', b: true, before: 86 }, { t: 'C. ____________________.', align: 'center', b: true, before: 3.6 });
   ps.push({ t: dxRaya(29), align: 'center', b: true, before: 55.6 }, { t: 'C. ' + d.nombre, align: 'center', b: true, before: 3.6 });
   ps.push({ t: '\t' + dxRaya(34) + '\t' + dxRaya(34), align: 'left', b: true, before: 63.6, tabs: [133, 403] }, { t: '\tTESTIGO\tTESTIGO', align: 'left', b: true, before: 3.6, tabs: [133, 403] });
   return docxBlob({ w: 612, h: 1008, ml: 38, mr: 38, mt: 32, mb: 40, font: 'Arial', sz: 10, line: LH, paras: ps });
@@ -84,8 +84,8 @@ function rescDocx(v) {
   const LH = 10.7, fill = t => t.replace(/\{(\w+)\}/g, (m, k) => v[k]), ps = [{ t: 'C O N V E N I O   D E   R E S C I S I Ó N   C O N T R A C T U A L.', align: 'center', b: true, u: true }];
   RESC_TPL.forEach((b, i) => ps.push(b.k === 'h' ? { t: b.t, align: 'center', b: true, before: 24.3, next: true } : { t: fill(b.t), first: b.ind || 0, before: i ? 24.3 : 20.3, keep: true }));
   const c = (t, before) => ps.push({ t: t, align: 'center', b: true, before: before, next: true });
-  c('PARTES', 35.3); c(dxRaya(40), 39.3); c('C. OSMAR URQUIDEZ GAMEZ', 0); c(dxRaya(40), 35.3); c('C. ' + v.nombre, 0);
-  c('T E S T I G O S', 22.3); c(dxRaya(40), 37.3); c('C. ______________________________.', 0); c(dxRaya(40), 35.3); ps.push({ t: 'C. FRANCISCO ALFREDO FIERROS VALENZUELA.', align: 'center', b: true });
+  c('PARTES', 35.3); c(dxRaya(40), 39.3); c('C. ____________________', 0); c(dxRaya(40), 35.3); c('C. ' + v.nombre, 0);
+  c('T E S T I G O S', 22.3); c(dxRaya(40), 37.3); c('C. ______________________________.', 0); c(dxRaya(40), 35.3); ps.push({ t: 'C. ____________________.', align: 'center', b: true });
   return docxBlob({ w: 612, h: 1008, ml: 72, mr: 72, mt: 70, mb: 76, font: 'Arial', sz: 8, line: LH, paras: ps, numera: true, marco: true });
 }
 function pagaresDocx(list) {

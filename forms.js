@@ -84,7 +84,13 @@ A.loteEdit = d => {
   const l = lot(d.id), o = { pre: 'lt' }, tipo0 = lotTipoPago(l);
   openSheet({
     title: 'Editar ' + lotLabel(l),
-    body: () => '<form id="lotForm" data-form="lote" class="stack l"><input type="hidden" name="id" value="' + l.id + '"><fieldset><legend>Terreno</legend><div class="grid2">' + fnum('Superficie (m²)', 'superficie', l.superficie, o) + fld('Medidas', 'medidas', l.medidas, { pre: 'lt', ph: '10 × 20 m' }) + '</div>' + fld('Clave catastral', 'claveCatastral', l.claveCatastral || '', { pre: 'lt', ph: '4-AE001001', hint: 'La clave de la notificación catastral de este lote.' }) + '</fieldset>' + '<fieldset><legend>Medidas y colindancias (para el contrato)</legend>' + colFieldsHtml('lt', l.col) + '</fieldset>' +
+    body: () => '<form id="lotForm" data-form="lote" class="stack l"><input type="hidden" name="id" value="' + l.id + '"><fieldset><legend>Terreno</legend>' +
+      '<div class="banner info">' + ic('grid') + '<div><b>' + esc(l.mzNombre) + ' · Lote ' + esc(L.p2(l.numero)) + '</b><br><span class="small">El número de manzana y de lote salen del inventario; aquí capturas clave, memoria, coordenadas y colindancias.</span></div></div>' +
+      '<div class="grid2">' + fnum('Superficie (m²)', 'superficie', l.superficie, o) + fld('Medidas', 'medidas', l.medidas, { pre: 'lt', ph: '10 × 20 m' }) + '</div>' +
+      fld('Clave catastral', 'claveCatastral', l.claveCatastral || '', { pre: 'lt', ph: '4-AE001001', hint: 'Tal como viene en la notificación catastral.' }) +
+      farea('Memoria descriptiva', 'memoria', l.memoria || '', { pre: 'lt', rows: 5, hint: 'Texto del deslinde o memoria: superficie, forma y descripción del terreno.' }) +
+      farea('Coordenadas', 'coordenadas', l.coordenadas || '', { pre: 'lt', rows: 4, hint: 'UTM, latitud/longitud o vértices del plano. Puedes pegar varias líneas.' }) +
+      '</fieldset><fieldset><legend>Colindancias (para el contrato)</legend>' + colFieldsHtml('lt', l.col) + '</fieldset>' +
       '<fieldset><legend>Tipo de pago del lote</legend>' + fseg('Modalidad', 'tipoPago', tipo0, [['financiado', 'A plazos / mensualidades'], ['contado', 'De contado']], o) +
       '<div class="banner info" id="ltTipoHint"></div>' +
       '<div id="ltFin" class="grid2 wrap">' + fnum('Plazo sugerido (meses)', 'plazoMeses', l.plazoMeses || '', { pre: 'lt', mode: 'numeric', hint: 'Si hay plazo o mensualidad, el lote queda como a plazos.' }) + fnum('Mensualidad sugerida', 'pagoMensual', l.pagoMensual || '', { pre: 'lt' }) + '</div></fieldset>' +
@@ -112,7 +118,9 @@ F.lote = async f => {
   const plazoMeses = Math.max(0, parseInt(f.plazoMeses, 10) || 0), pagoMensual = L.num(f.pagoMensual);
   const tipoPago = detectTipoPago({ tipoPago: f.tipoPago, plazoMeses: plazoMeses, pagoMensual: pagoMensual, precioContado: f.precioContado, precioFinanciado: f.precioFinanciado });
   await saveLot(f.id, {
-    col: colFromForm(f), superficie: sup, medidas: f.medidas, claveCatastral: String(f.claveCatastral || '').trim(), moneda: f.moneda === 'MXN' ? 'MXN' : 'USD',
+    col: colFromForm(f), superficie: sup, medidas: f.medidas, claveCatastral: String(f.claveCatastral || '').trim(),
+    memoria: String(f.memoria || '').trim(), coordenadas: String(f.coordenadas || '').trim(),
+    moneda: f.moneda === 'MXN' ? 'MXN' : 'USD',
     precioTotal: tot, precioContado: L.num(f.precioContado), precioFinanciado: L.num(f.precioFinanciado), precioM2: m2,
     tipoPago: tipoPago, plazoMeses: tipoPago === 'financiado' ? plazoMeses : 0, pagoMensual: tipoPago === 'financiado' ? pagoMensual : 0,
     observaciones: f.observaciones
