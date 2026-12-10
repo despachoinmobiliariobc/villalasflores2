@@ -634,7 +634,7 @@ A.config = () => {
         fld('Lada de país para WhatsApp', 'lada', c.lada, { mode: 'numeric', pre: 'cf', hint: 'México 52, Estados Unidos 1. Se antepone a números de 10 dígitos.', max: 4 }) + farea('Texto al pie de los recibos', 'leyendaRecibo', c.leyendaRecibo, { pre: 'cf' }) +
         '<div class="grid2 wrap">' + fnum('Interés por atraso (% de la mensualidad)', 'moraPct', c.mora.pct, { pre: 'cf', hint: '0 = no cobrar interés.' }) + fnum('Días de atraso para aplicarlo', 'moraDias', c.mora.dias, { pre: 'cf' }) + '</div>' + fld('Aplica a vencimientos desde', 'moraDesde', c.mora.desde, { type: 'date', pre: 'cf', hint: 'Los vencimientos anteriores a esta fecha no generan interés.' }) +
         '<div class="banner">' + ic('shield') + '<div><b>Confirmación de pagos.</b> Todo pago que capture un colaborador queda por confirmar y no cambia saldos ni finanzas hasta que el administrador lo confirme en el corte del día.</div></div>' +
-        '<div class="f"><span>Personas autorizadas para recibir dinero (hasta 3)</span>' + [0, 1, 2].map(i => '<input id="fcf-cob' + i + '" name="cob' + i + '" value="' + esc(c.cobradores[i] || '') + '" maxlength="40" placeholder="Nombre de la persona ' + (i + 1) + '" aria-label="Persona ' + (i + 1) + ' que recibe dinero">').join('') + '<span class="hint">En cada pago se elige quién lo recibió; su nombre sale en el recibo para que lo firme.</span></div>' +
+        '<div class="card stack"><h3>Quién puede recibir pagos</h3><div class="small muted">' + (cobradores().length ? cobradores().map(n => esc(n)).join(' · ') : 'Todavía no hay nombres.') + '</div><div class="hint">Esas personas salen en «¿Quién recibió el dinero?» al capturar un pago o apartado, y firman el recibo.</div>' + (ro ? '' : '<button type="button" class="btn sm soft" data-act="cobradores">' + ic('userplus', 's') + 'Agregar o quitar nombres</button>') + '</div>' +
         '<div class="muted small">Financiamientos: sin intereses ni recargos. Vencimientos los días 1 o 15, o ambos si se pacta quincenal.</div></fieldset></form>';
       h += '<div class="card"><h3>Usuarios autorizados</h3><div class="small">Tu sesión: <b>' + esc(S.me.name || 'Sin nombre') + '</b> · ' + esc(roleLabel()) + '</div><div class="small muted">Entra con correo y contraseña (Supabase Auth). Crea usuarios en Authentication → Users. El primero queda <b>admin</b>. Roles: <b>admin</b> (todo), <b>colaborador</b> (opera; pagos por confirmar), <b>asesor</b> (solo ve sus ventas, pagos y comisiones; en profiles pon rol=asesor y asesor_id=id del asesor).</div>' + (window.claude && window.claude.signOut ? '<button type="button" class="btn sm ghost" data-act="logout" style="margin-top:10px">Cerrar sesión</button>' : '') + '</div>';
       h += '<div class="banner warn">' + ic('shield') + '<div><b>Datos personales.</b> Aquí se guardan identificaciones y contratos. No compartas esta página con enlace público; da acceso solo a quien deba verlos y avisa a tus clientes para qué usas sus datos (aviso de privacidad).</div></div>';
@@ -660,8 +660,46 @@ F.config = async f => {
     if (m.lotes < used) throw fail(m.nombre + ' tiene ocupado el lote ' + L.p2(used) + '; no puede tener menos de ' + used + ' lotes.');
   }
   if (!f.nombre) throw fail('Escribe el nombre del desarrollo.');
-  await saveCfg({ nombre: f.nombre, ubicacion: f.ubicacion, telefono: f.telefono, correo: f.correo, monedaPrincipal: f.monedaPrincipal === 'MXN' ? 'MXN' : 'USD', lada: (f.lada || '52').replace(/\D/g, '') || '52', leyendaRecibo: f.leyendaRecibo, validarPagos: true, cobradores: [f.cob0 || '', f.cob1 || '', f.cob2 || ''], manzanas: mz, mora: { pct: Math.max(0, L.num(f.moraPct)), dias: Math.max(0, parseInt(f.moraDias, 10) || 0), desde: f.moraDesde || '' } });
+  await saveCfg({ nombre: f.nombre, ubicacion: f.ubicacion, telefono: f.telefono, correo: f.correo, monedaPrincipal: f.monedaPrincipal === 'MXN' ? 'MXN' : 'USD', lada: (f.lada || '52').replace(/\D/g, '') || '52', leyendaRecibo: f.leyendaRecibo, validarPagos: true, manzanas: mz, mora: { pct: Math.max(0, L.num(f.moraPct)), dias: Math.max(0, parseInt(f.moraDias, 10) || 0), desde: f.moraDesde || '' } });
   audit('Configuración actualizada', mz.map(m => m.nombre + ': ' + m.lotes).join(', ')); closeSheet(); toast('Configuración guardada', 'ok');
+};
+
+/* Personas que pueden aparecer en «¿Quién recibió el dinero?» (solo admin). */
+A.cobradores = () => {
+  if (!isAdmin()) { toast('Solo el administrador agrega quién puede recibir pagos.', 'bad'); return; }
+  openSheet({
+    live: true, title: 'Quién puede recibir pagos',
+    body: () => {
+      const list = cobradores();
+      let h = '<div class="muted small" style="margin-bottom:12px">Agrega los nombres o cuentas que pueden recibir dinero. Al capturar un pago o apartado se elige uno; ese nombre sale en el recibo para firmar. Quién registró el movimiento queda con la sesión que capturó.</div>';
+      h += '<form id="cobForm" data-form="cobrador" class="card stack">' + fld('Nombre de quien puede recibir', 'nombre', '', { req: 1, pre: 'cb', max: 40, ph: 'Ej. María López / Caja oficina' }) + '<button type="submit" class="btn sm ok">' + ic('plus', 's') + 'Agregar</button></form>';
+      if (list.length) h += '<div class="stack" style="margin-top:12px">' + list.map(n => '<div class="card row between"><b>' + esc(n) + '</b><button type="button" class="btn sm ghost" data-act="cobDel" data-n="' + esc(n) + '" aria-label="Quitar ' + esc(n) + '">' + ic('trash', 's') + '</button></div>').join('') + '</div>';
+      else h += '<div class="card" style="margin-top:12px">' + emptyBox('Sin nombres', 'Mientras no agregues ninguno, el pago se puede guardar sin elegir quién recibió.') + '</div>';
+      return h;
+    }
+  });
+};
+F.cobrador = async f => {
+  if (!isAdmin()) throw fail('Solo el administrador agrega quién puede recibir pagos.');
+  const nombre = String(f.nombre || '').trim().slice(0, 40);
+  if (!nombre) throw fail('Escribe un nombre.');
+  const list = cobradores().slice();
+  if (list.some(n => n.toLowerCase() === nombre.toLowerCase())) throw fail('Ese nombre ya está en la lista.');
+  if (list.length >= 20) throw fail('Ya hay 20 nombres. Quita uno para agregar otro.');
+  list.push(nombre);
+  await saveCfg({ cobradores: list });
+  audit('Cobrador agregado', nombre);
+  toast('Agregado: ' + nombre, 'ok');
+};
+A.cobDel = async d => {
+  if (!isAdmin()) throw fail('Solo el administrador quita nombres.');
+  const nombre = String(d.n || '').trim();
+  if (!nombre) return;
+  if (!await confirmBox('Quitar de la lista', '¿Quitar a «' + nombre + '»? Los recibos ya guardados con ese nombre no cambian.', 'Quitar', true)) return;
+  const list = cobradores().filter(n => n !== nombre);
+  await saveCfg({ cobradores: list });
+  audit('Cobrador quitado', nombre);
+  toast('Quitado de la lista', 'ok');
 };
 
 /* Interés por atraso: el administrador lo puede quitar cuando se llega a un acuerdo (queda en el historial) */

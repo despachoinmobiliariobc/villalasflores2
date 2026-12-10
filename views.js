@@ -240,7 +240,7 @@ VIEWS.mas = function () {
     (isAdmin() || isAsesor() ? it('comisiones', 'users', 'Comisiones y asesores', isAsesor() ? 'Tus comisiones y recibos' : (S.asesores.length + ' asesores · pago de comisiones con recibo')) : '') +
     it('tc', 'dollar', 'Tipo de cambio del día', tc ? '1 USD = ' + money(tc.valor, 'MXN') : 'Sin registrar') +
     it('config', 'settings', 'Configuración', 'Desarrollo, manzanas, recibos y usuarios') +
-    (isAdmin() ? it('cuentas', 'users', 'Cuentas y roles', 'Aprobar registros y asignar administrador, colaborador o asesor') + it('respaldo', 'download', 'Respaldo completo', 'ZIP con datos, fotos y documentos de Supabase. Pide tu contraseña') + it('datos', 'download', 'Importar y exportar', 'JSON, Excel, XML y CSV, sin las fotos') : '') +
+    (isAdmin() ? it('cobradores', 'wallet', 'Quién puede recibir pagos', (cobradores().length ? cobradores().length + (cobradores().length === 1 ? ' persona' : ' personas') : 'Sin nombres') + ' · aparecen al capturar pagos') + it('cuentas', 'users', 'Cuentas y roles', 'Aprobar registros y asignar administrador, colaborador o asesor') + it('respaldo', 'download', 'Respaldo completo', 'ZIP con datos, fotos y documentos de Supabase. Pide tu contraseña') + it('datos', 'download', 'Importar y exportar', 'JSON, Excel, XML y CSV, sin las fotos') : '') +
     it('corte', 'wallet', 'Corte del día', 'Tabla del dinero recibido por cada cuenta y cierre diario') +
     it('historial', 'history', 'Historial de cambios', 'Quién registró o corrigió cada movimiento') + '</div>';
 };

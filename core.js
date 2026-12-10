@@ -51,7 +51,7 @@ const ESTADOS = {
 const APP_NAME = 'Fraccionamiento Villa Las Flores'; // nombre de la aplicación; cada desarrollo lleva su propio nombre en Configuración
 const DEFAULT_CFG = {
   nombre: 'Fraccionamiento Villa Las Flores', ubicacion: '', telefono: '', correo: '', leyendaRecibo: '', monedaPrincipal: 'USD',
-  lada: '52', validarPagos: false, logo: '', cobradores: ['', '', ''],
+  lada: '52', validarPagos: false, logo: '', cobradores: [],
   manzanas: [1, 2, 3, 4, 5].map(n => ({ id: 'm' + n, nombre: 'Manzana ' + n, lotes: 9 })),
   mora: { pct: 2, dias: 7, desde: '2026-12-01' } // interés por atraso sobre la mensualidad
 };
@@ -61,7 +61,7 @@ function normCfg(d) {
   c.manzanas = c.manzanas.map((m, i) => ({ id: String(m.id || 'm' + (i + 1)), nombre: String(m.nombre || 'Manzana ' + (i + 1)), lotes: Math.max(0, Math.min(200, parseInt(m.lotes, 10) || 0)) }));
   c.monedaPrincipal = c.monedaPrincipal === 'MXN' ? 'MXN' : 'USD';
   if (!Array.isArray(c.cobradores)) c.cobradores = DEFAULT_CFG.cobradores;
-  c.cobradores = [0, 1, 2].map(i => String(c.cobradores[i] || '').trim().slice(0, 40));
+  c.cobradores = c.cobradores.map(n => String(n || '').trim().slice(0, 40)).filter(Boolean).slice(0, 20);
   const mo = Object.assign({}, DEFAULT_CFG.mora, c.mora || {});
   c.mora = { pct: Math.max(0, Math.min(100, Number(mo.pct) || 0)), dias: Math.max(0, Math.min(90, parseInt(mo.dias, 10) || 0)), desde: L.valid(mo.desde) ? mo.desde : '' };
   L.mora = c.mora;
@@ -171,8 +171,8 @@ const firstName = c => c ? String(c.nombre || '').trim().split(/\s+/)[0] || full
 const initials = c => { const p = fullName(c).split(/\s+/); return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase(); };
 const tcHoy = () => S.tcs[0] || null;
 const fLada = (pre, v, name) => fseg('País del celular (para WhatsApp)', name || 'lada', v === '1' || v === '52' ? v : (S.cfg.lada === '1' ? '1' : '52'), [['52', 'México +52'], ['1', 'USA +1']], { pre: pre });
-/* Personas autorizadas para recibir dinero (máximo 3). Se elige una en cada pago y firma el recibo impreso. */
-const cobradores = () => S.cfg.cobradores.filter(Boolean);
+/* Personas autorizadas para recibir dinero (hasta 20). Se elige una en cada pago y firma el recibo impreso. */
+const cobradores = () => S.cfg.cobradores;
 function cobradorDef() {
   const list = cobradores(), me = String(S.me.name || '').toLowerCase(); let last = '';
   try { last = localStorage.getItem('ta-recibio') || ''; } catch (e) { /* sin memoria local */ }
