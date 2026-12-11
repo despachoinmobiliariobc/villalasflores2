@@ -289,7 +289,7 @@ A.verSolicitud = d => openSheet({
     if (s.estado === 'vigente') h += '<div class="banner">' + ic('calendar') + '<div>Vigente hasta el <b>' + (ap.vigencia ? L.fdate(ap.vigencia, true) : 'sin fecha') + '</b>' + ((ap.prorrogas || []).length ? ' (pospuesto ' + ap.prorrogas.length + (ap.prorrogas.length === 1 ? ' vez' : ' veces') + ')' : '') + '. Si no se concreta, se cancela solo el <b>' + L.fdate(solLimite(s), true) + '</b>, a los 30 días del apartado.</div></div>';
     else if (s.motivoCancel) h += '<div class="banner warn">' + ic('alert') + '<div>' + esc(s.motivoCancel) + '</div></div>';
     if (s.estado === 'vigente' && canW() && ap.vigencia && ap.vigencia < solLimite(s)) h += '<button type="button" class="btn ghost" data-act="solPosponer" data-id="' + esc(s.id) + '">' + ic('calendar', 's') + 'Posponer 3 días</button>';
-    if (s.estado === 'vigente' && canW()) h += '<button type="button" class="btn danger" data-act="solCancel" data-id="' + esc(s.id) + '">Cancelar apartado y liberar lote</button>';
+    if (s.estado === 'vigente' && isAdmin()) h += '<button type="button" class="btn danger" data-act="solCancel" data-id="' + esc(s.id) + '">Cancelar apartado y liberar lote</button>';
     return h;
   }
 });
@@ -308,7 +308,7 @@ function solVenceCard(s) {
   return '<div class="card ' + (dias < 0 ? 'bad' : dias === 0 ? 'warn' : 'info') + '"><button type="button" style="background:none;border:0;padding:0;text-align:left" data-act="verSolicitud" data-id="' + esc(s.id) + '"><div class="row top between"><div class="grow"><h3>' + esc(fullName(cliente(s.clienteId))) + '</h3><div class="muted small">' + esc(lotLabel(lot(s.loteId))) + ' · apartado folio ' + esc(s.id) + '</div></div><div class="right"><div class="amt">' + money(ap.monto, ap.moneda) + '</div></div></div></button>' +
     '<div class="row wrap between">' + chip(ap.vigencia ? solVenceTxt(dias) : 'Sin vigencia', dias < 0 ? 'bad' : dias === 0 ? 'warn' : dias <= 7 ? 'info' : '') + '<span class="small muted">' + (ap.vigencia ? L.fdate(ap.vigencia, true) : '') + '</span></div>' +
     '<div class="small muted">' + (np ? 'Pospuesto ' + np + (np === 1 ? ' vez' : ' veces') + '. ' : '') + 'Se cancela solo el ' + L.fdate(lim, true) + '.</div>' +
-    (canW() ? '<div class="row wrap acts">' + (puede ? '<button type="button" class="btn sm soft" data-act="solPosponer" data-id="' + esc(s.id) + '">Posponer 3 días</button>' : '') + '<button type="button" class="btn sm ok" data-act="solVenta" data-id="' + esc(s.id) + '">Pasar a contrato</button>' + (dias <= 0 ? '<button type="button" class="btn sm danger" data-act="solCancel" data-id="' + esc(s.id) + '">Cancelar</button>' : '') + '</div>' : '') + '</div>';
+    (canW() ? '<div class="row wrap acts">' + (puede ? '<button type="button" class="btn sm soft" data-act="solPosponer" data-id="' + esc(s.id) + '">Posponer 3 días</button>' : '') + '<button type="button" class="btn sm ok" data-act="solVenta" data-id="' + esc(s.id) + '">Pasar a contrato</button>' + (dias <= 0 && isAdmin() ? '<button type="button" class="btn sm danger" data-act="solCancel" data-id="' + esc(s.id) + '">Cancelar</button>' : '') + '</div>' : '') + '</div>';
 }
 A.solPosponer = async d => {
   const s = solicitud(d.id); if (!s || s.estado !== 'vigente') return;
@@ -339,6 +339,7 @@ function solAutoCancel() { // se ejecuta al abrir la aplicación: libera los apa
 }
 A.solEdit = d => A.solicitud({ sid: d.id });
 A.solCancel = async d => {
+  if (!isAdmin()) { toast('Solo el administrador cancela apartados y libera lotes.', 'bad'); return; }
   const s = solicitud(d.id); if (!s) return;
   if (!await confirmBox('Cancelar apartado', 'El ' + lotLabel(lot(s.loteId)) + ' volverá a estar disponible. La solicitud queda en el historial como cancelada.', 'Cancelar apartado', true)) return;
   await col('solicitudes').doc(s.id).update({ estado: 'cancelada', canceladaTs: Date.now(), canceladaPor: S.me.id || '' });

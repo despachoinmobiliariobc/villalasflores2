@@ -112,8 +112,13 @@ function lotFoot(id) {
   if (canW() && (l.estado === 'disponible' || l.estado === 'apartado')) h += '<button type="button" class="btn" data-act="venta" data-lote="' + id + '"' + (l.apartado && l.apartado.prospectoId ? ' data-pid="' + esc(l.apartado.prospectoId) + '"' : '') + (l.apartado && l.apartado.solicitudId ? ' data-sid="' + esc(l.apartado.solicitudId) + '"' : '') + '>' + ic('tag', 's') + 'Vender este lote</button>';
   return h;
 }
-A.lotBloq = async d => { await saveLot(d.id, { estado: d.v === '1' ? 'bloqueado' : 'disponible' }); audit(d.v === '1' ? 'Lote bloqueado' : 'Lote desbloqueado', lotLabel(lot(d.id))); };
+A.lotBloq = async d => {
+  if (!isAdmin()) { toast('Solo el administrador bloquea o desbloquea lotes.', 'bad'); return; }
+  await saveLot(d.id, { estado: d.v === '1' ? 'bloqueado' : 'disponible' });
+  audit(d.v === '1' ? 'Lote bloqueado' : 'Lote desbloqueado', lotLabel(lot(d.id)));
+};
 A.liberar = async d => {
+  if (!isAdmin()) { toast('Solo el administrador libera lotes apartados.', 'bad'); return; }
   const l = lot(d.id); if (!l) return;
   if (!await confirmBox('Liberar apartado', 'El ' + lotLabel(l) + ' volverá a estar disponible.', 'Liberar', true)) return;
   const pid = l.apartado && l.apartado.prospectoId, sid = l.apartado && l.apartado.solicitudId;
@@ -642,7 +647,7 @@ A.config = () => {
         '<div class="banner">' + ic('shield') + '<div><b>Confirmación de pagos.</b> Todo pago que capture un colaborador queda por confirmar y no cambia saldos ni finanzas hasta que el administrador lo confirme en el corte del día.</div></div>' +
         '<div class="card stack"><h3>Quién puede recibir pagos</h3><div class="small muted">' + (cobradores().length ? cobradores().map(n => esc(n)).join(' · ') : 'Todavía no hay nombres.') + '</div><div class="hint">Esas personas salen en «¿Quién recibió el dinero?» al capturar un pago o apartado, y firman el recibo.</div>' + (ro ? '' : '<button type="button" class="btn sm soft" data-act="cobradores">' + ic('userplus', 's') + 'Agregar o quitar nombres</button>') + '</div>' +
         '<div class="muted small">Financiamientos: sin intereses ni recargos. Vencimientos los días 1 o 15, o ambos si se pacta quincenal.</div></fieldset></form>';
-      h += '<div class="card"><h3>Usuarios autorizados</h3><div class="small">Tu sesión: <b>' + esc(S.me.name || 'Sin nombre') + '</b> · ' + esc(roleLabel()) + '</div><div class="small muted">Entra con correo y contraseña (Supabase Auth). Crea usuarios en Authentication → Users. El primero queda <b>admin</b>. Roles: <b>admin</b> (todo), <b>colaborador</b> (opera; pagos por confirmar), <b>asesor</b> (solo ve sus ventas, pagos y comisiones; en profiles pon rol=asesor y asesor_id=id del asesor).</div>' + (window.claude && window.claude.signOut ? '<button type="button" class="btn sm ghost" data-act="logout" style="margin-top:10px">Cerrar sesión</button>' : '') + '</div>';
+      h += '<div class="card"><h3>Usuarios autorizados</h3><div class="small">Tu sesión: <b>' + esc(S.me.name || 'Sin nombre') + '</b> · ' + esc(roleLabel()) + '</div><div class="small muted">Roles: <b>admin</b> (finanzas, cancelar/liberar lotes y contratos, configuración y cuentas), <b>colaborador</b> (opera clientes, lotes, apartados, ventas y pagos; sin finanzas ni cancelaciones), <b>asesor</b> (solo ve lo suyo).</div>' + (window.claude && window.claude.signOut ? '<button type="button" class="btn sm ghost" data-act="logout" style="margin-top:10px">Cerrar sesión</button>' : '') + '</div>';
       h += '<div class="banner warn">' + ic('shield') + '<div><b>Datos personales.</b> Aquí se guardan identificaciones y contratos. No compartas esta página con enlace público; da acceso solo a quien deba verlos y avisa a tus clientes para qué usas sus datos (aviso de privacidad).</div></div>';
       return h;
     },
